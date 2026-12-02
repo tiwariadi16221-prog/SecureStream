@@ -4,6 +4,8 @@ import { Stream, KeyVault, ModerationLog, AuditTrail } from "@/lib/models";
 import { getAuthUserFromRequest } from "@/lib/auth";
 import { callMediaInternal } from "@/lib/agentTools";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req) {
   try {
     await connectDB();

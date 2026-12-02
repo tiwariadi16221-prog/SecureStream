@@ -4,6 +4,8 @@ import { Stream, KeyVault } from "@/lib/models";
 import { getAuthUserFromRequest } from "@/lib/auth";
 import { signManifestUrl } from "@/lib/crypto";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req, { params }) {
   try {
     await connectDB();

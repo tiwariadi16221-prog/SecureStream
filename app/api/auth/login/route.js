@@ -5,6 +5,8 @@ import { User } from "@/lib/models";
 import { signAuthToken, COOKIE_NAME } from "@/lib/auth";
 import { ensureSeeded } from "@/lib/seed";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req) {
   try {
     await ensureSeeded();

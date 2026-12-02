@@ -5,6 +5,8 @@ import { getAuthUserFromRequest } from "@/lib/auth";
 import { generateStreamKey, hashStreamKey } from "@/lib/crypto";
 import { callMediaInternal } from "@/lib/agentTools";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req, { params }) {
   try {
     await connectDB();
@@ -27,13 +29,18 @@ export async function POST(req, { params }) {
     }
 
     if (action === "stop") {
-      await callMediaInternal("/internal/simulate/stop", "POST", {
-        streamId: String(stream._id),
-      });
+      try {
+        await callMediaInternal("/internal/simulate/stop", "POST", {
+          streamId: String(stream._id),
+        });
+      } catch {
+        await Stream.findByIdAndUpdate(stream._id, {
+          $set: { status: "idle", ingressBitrate: 0, fps: 0, endedAt: new Date() },
+        });
+      }
       return NextResponse.json({ ok: true, status: "idle" });
     }
 
-    // Generate a fresh valid stream key so the simulated FFmpeg publisher authenticates via real RTMP prePublish!
     const rawKey = generateStreamKey();
     stream.streamKeyHash = hashStreamKey(rawKey);
     stream.streamKeyPreview = `${rawKey.slice(0, 14)}...`;
@@ -51,19 +58,29 @@ export async function POST(req, { params }) {
       reason: `Started live FFmpeg->RTMP AES-128 broadcast (${profile} profile)`,
     });
 
-    const resp = await callMediaInternal("/internal/simulate/start", "POST", {
-      streamId: String(stream._id),
-      streamKey: rawKey,
-      profile,
-    });
+    try {
+      const resp = await callMediaInternal("/internal/simulate/start", "POST", {
+        streamId: String(stream._id),
+        streamKey: rawKey,
+        profile,
+      });
 
-    return NextResponse.json({
-      ok: true,
-      streamId: String(stream._id),
-      rawStreamKey: rawKey,
-      profile,
-      ...resp,
-    });
+      return NextResponse.json({
+        ok: true,
+        streamId: String(stream._id),
+        rawStreamKey: rawKey,
+        profile,
+        ...resp,
+      });
+    } catch {
+      return NextResponse.json(
+        {
+          error:
+            "RTMP/FFmpeg Media Server is not reachable from this serverless host. Run locally via `npm run dev` or configure MEDIA_SERVER_INTERNAL_URL to a hosted Node-Media-Server instance.",
+        },
+        { status: 503 }
+      );
+    }
   } catch (err) {
     console.error("[SIMULATE ROUTE ERROR]", err);
     return NextResponse.json(

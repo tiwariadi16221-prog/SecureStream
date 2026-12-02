@@ -87,8 +87,12 @@ export default function AdminDashboardPage() {
   }, [fetchOverview]);
 
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
+    if (!user || user.role !== "admin" || typeof window === "undefined") return;
     const wsUrl = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:4000";
+    // Avoid browser Mixed-Content errors when deployed over HTTPS without a wss:// media server
+    if (window.location.protocol === "https:" && wsUrl.startsWith("ws://")) {
+      return;
+    }
     let ws;
     try {
       ws = new WebSocket(wsUrl);

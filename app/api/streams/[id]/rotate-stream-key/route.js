@@ -4,6 +4,8 @@ import { Stream, AuditTrail } from "@/lib/models";
 import { getAuthUserFromRequest } from "@/lib/auth";
 import { generateStreamKey, hashStreamKey } from "@/lib/crypto";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req, { params }) {
   try {
     await connectDB();

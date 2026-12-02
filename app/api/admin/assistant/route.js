@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getAuthUserFromRequest } from "@/lib/auth";
 import { TOOL_DECLARATIONS, executeAdminTool } from "@/lib/agentTools";
 
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
 async function callGeminiWithFallback(apiKey, contents) {
   const preferred = (process.env.GEMINI_MODEL || "gemini-3.5-flash").trim();
   const candidates = Array.from(

@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Stream, AuditTrail } from "@/lib/models";
 import { getAuthUserFromRequest } from "@/lib/auth";
-import { callMediaInternal } from "@/lib/agentTools";
+import {
+  callMediaInternal,
+  terminateInDatabaseFallback,
+  rotateKeyInDatabaseFallback,
+} from "@/lib/agentTools";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req, { params }) {
   try {
@@ -22,21 +28,32 @@ export async function POST(req, { params }) {
     const body = await req.json();
     const action = body?.action;
     const reason = body?.reason || "Manual admin dashboard intervention";
+    const adminInfo = { userId: auth.userId, email: auth.email };
 
     if (action === "terminate") {
-      const resp = await callMediaInternal(`/internal/streams/${id}/terminate`, "POST", {
-        reason,
-        admin: { userId: auth.userId, email: auth.email },
-      });
-      return NextResponse.json(resp);
+      try {
+        const resp = await callMediaInternal(`/internal/streams/${id}/terminate`, "POST", {
+          reason,
+          admin: adminInfo,
+        });
+        return NextResponse.json(resp);
+      } catch {
+        const stream = await terminateInDatabaseFallback(id, reason, adminInfo);
+        return NextResponse.json({ ok: true, stream, mode: "database-fallback" });
+      }
     }
 
     if (action === "revoke_key") {
-      const resp = await callMediaInternal(`/internal/streams/${id}/revoke-key`, "POST", {
-        reason,
-        admin: { userId: auth.userId, email: auth.email },
-      });
-      return NextResponse.json(resp);
+      try {
+        const resp = await callMediaInternal(`/internal/streams/${id}/revoke-key`, "POST", {
+          reason,
+          admin: adminInfo,
+        });
+        return NextResponse.json(resp);
+      } catch {
+        const resp = await rotateKeyInDatabaseFallback(id, reason, adminInfo);
+        return NextResponse.json({ ok: true, ...resp, mode: "database-fallback" });
+      }
     }
 
     if (action === "unban") {

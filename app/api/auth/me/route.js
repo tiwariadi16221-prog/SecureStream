@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getAuthUserFromRequest } from "@/lib/auth";
 import { ensureSeeded } from "@/lib/seed";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req) {
   await ensureSeeded();
   const auth = await getAuthUserFromRequest(req);

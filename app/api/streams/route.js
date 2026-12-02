@@ -5,6 +5,8 @@ import { getAuthUserFromRequest } from "@/lib/auth";
 import { generateStreamKey, hashStreamKey } from "@/lib/crypto";
 import { ensureSeeded } from "@/lib/seed";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     await ensureSeeded();
